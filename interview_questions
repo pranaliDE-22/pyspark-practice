@@ -1,0 +1,60 @@
+# 1Problem: Remove duplicates keeping latest record
+
+## Logic:
+Use Window function with row_number
+
+## Code:
+from pyspark.sql.window import Window
+from pyspark.sql.functions import row_number, col
+
+window = Window.partitionBy("id").orderBy(col("date").desc())
+
+df = df.withColumn("rn", row_number().over(window)) \
+       .filter(col("rn") == 1) 
+       .drop("rn")
+
+ #2find the missing value from the list:
+
+from pyspark.sql import SparkSession
+from pyspark.sql.functions import col
+
+spark = SparkSession.builder.appName("Find Missing Numbers").getOrCreate()
+
+# Sample data
+data = [(1,), (2,), (4,), (5,), (7,), (8,), (10,)]
+df_numbers = spark.createDataFrame(data, ["Number"])
+
+# Generating a complete sequence DataFrame
+full_range = spark.range(1, 11).toDF("Number")
+
+# Finding missing numbers
+missing_numbers = full_range.join(df_numbers, "Number", "left_anti")
+missing_numbers.display()      
+
+#3Determine the first purchase date for each user.
+
+from pyspark.sql.window import Window
+from pyspark.sql.functions import row_number, col
+# Initialize Spark session
+spark = SparkSession.builder.appName("FirstPurchaseDate").getOrCreate()
+
+# Sample data
+purchase_data = [
+    Row(UserID=1, PurchaseDate='2023-01-05'),
+    Row(UserID=1, PurchaseDate='2023-01-10'),
+    Row(UserID=2, PurchaseDate='2023-01-03'),
+    Row(UserID=3, PurchaseDate='2023-01-12')
+]
+
+# Create DataFrame
+df_purchases = spark.createDataFrame(purchase_data)
+
+window = Window.partitionBy("UserID").orderBy(col("PurchaseDate").asc())
+
+df_first = df.withColumn("rn", row_number().over(window)) \
+             .filter(col("rn") == 1) \
+             .drop("rn")
+
+df_first.show()
+
+
